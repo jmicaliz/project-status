@@ -33,7 +33,7 @@ remote_control_available() {
   if grep -Eq '^(ANTHROPIC_API_KEY|ANTHROPIC_AUTH_TOKEN|CLAUDE_CODE_USE_BEDROCK|CLAUDE_CODE_USE_VERTEX|CLAUDE_CODE_USE_FOUNDRY|CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC|DISABLE_GROWTHBOOK)=.' <<<"$vars"; then
     return 1
   fi
-  ! grep -E '^ANTHROPIC_BASE_URL=.' <<<"$vars" | grep -Evq '^ANTHROPIC_BASE_URL=https://api\.anthropic\.com/?$'
+  ! grep -Evq '^ANTHROPIC_BASE_URL=https://api\.anthropic\.com/?$' < <(grep -E '^ANTHROPIC_BASE_URL=.' <<<"$vars")
 }
 
 if [ "${1:-}" = --probe ]; then

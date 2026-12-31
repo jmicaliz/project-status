@@ -6,7 +6,7 @@ Status files live centrally at `~/.project-status/<repo>.md`, not inside each re
 
 ## How it works
 
-- **SessionStart hook**: records the repo's path in `~/.project-status/.repos/<repo>` for the dashboard, creates `~/.project-status/<repo>.md` from `~/.project-status/_template.md` if it's missing, then injects the file's path, its contents, and the maintenance rules from `~/.project-status/_rules.md` into context. If `## Now` breaks the size limits (3 bullets, 160 characters each), it also asks Claude to trim it. Runs on startup, resume, clear, compact, and fork. Your `~/.claude/CLAUDE.md` is never touched.
+- **SessionStart hook**: records the repo's path in `~/.project-status/.repos/<repo>` for the dashboard, creates `~/.project-status/<repo>.md` from [template.md](template.md) if it's missing, then injects the file's path, its contents, and the maintenance rules from [RULES.md](RULES.md) into context. Your own `_template.md` or `_rules.md` replaces either one (see [Customize](#customize)). If `## Now` breaks the size limits (3 bullets, 160 characters each), it also asks Claude to trim it. Runs on startup, resume, clear, compact, and fork. Your `~/.claude/CLAUDE.md` is never touched.
 - **Stop hook**: if the newest change in the working tree (latest commit time, or mtime of any modified or untracked file) is newer than the status file, it tells Claude to update the file before finishing. It does nothing when `stop_hook_active` is set, so it fires at most once per turn.
 - **`/project-status:update [what changed]`**: records progress that left no code change (a decision, a cleared blocker, a manual deploy) now, instead of relying on Claude to remember the rule. It re-reads the file, folds in your note and what the session established, then runs `project-status lint` and fixes what it reports.
 - **`/project-status:check-blockers`**: rechecks each Blocked item against its PR, ticket, or branch, clears or moves the ones that no longer hold, then runs `project-status checked`. Blockers change outside the repo, so nothing else catches them. The dashboard shows when each blocker was last rechecked, and its Recheck button starts a background session that runs this command.
@@ -36,7 +36,7 @@ git clone <this repo> ~/repos/project-status
    - `additionalDirectories`: `$HOME/.project-status`
    - `allow`: `Edit(/$HOME/.project-status/**)`, so sessions in `default` and `dontAsk` modes can edit status files without prompting
 3. Sets `statusLine` to `scripts/statusline.sh` if you have none. An existing status line is kept, and install prints the command that wraps it so the dashboard still gets usage. See [Usage](#usage).
-4. Creates `~/.project-status/` and copies [template.md](template.md) and [RULES.md](RULES.md) to `_template.md` and `_rules.md` if you don't have them yet. Existing `<repo>.md` files are never touched.
+4. Creates `~/.project-status/`, and removes any `_template.md` or `_rules.md` there that an older install copied and you never edited, so updates to the defaults apply. Existing `<repo>.md` files are never touched.
 5. Links the `project-status` CLI into `~/.local/bin` unless something is already there, and prints the line to add if `~/.local/bin` isn't on your `PATH`. See [CLI](#cli).
 6. Registers this repo as a local marketplace and installs the `project-status@project-status` plugin at user scope.
 
@@ -54,9 +54,11 @@ It removes the plugin, the marketplace, the CLI link, the permission entries and
 
 ## Customize
 
-- **Template**: edit your copy at `~/.project-status/_template.md`. New status files are created from it; `{{REPO}}` is replaced with the repo name. Install never overwrites it, so delete it and re-run `install.sh` to get the default back.
-- **Rules**: edit your copy at `~/.project-status/_rules.md`. Changes apply at the next session start. Like the template, install never overwrites it.
+- **Template**: `cp template.md ~/.project-status/_template.md` and edit the copy. New status files are created from it; `{{REPO}}` is replaced with the repo name.
+- **Rules**: `cp RULES.md ~/.project-status/_rules.md` and edit the copy. Changes apply at the next session start.
 - **Status directory (tests only)**: the hooks honor `PROJECT_STATUS_DIR`.
+
+An edited copy replaces the default, so it doesn't get later updates. Install never changes it; delete it to go back to the default.
 
 ## CLI
 
@@ -135,7 +137,7 @@ Run `make` to list them. The main ones are `install`, `uninstall`, `test`, `vali
 tests/run.sh
 ```
 
-Pipes sample hook input into each script against throwaway repos and checks: missing, fresh, and stale status files; a custom `_rules.md`; `stop_hook_active`; modified, untracked, deleted, and committed changes; worktrees; non-git directories; and context truncation. It also runs the dashboard generator against a fixture session list and checks parsing, session-to-repo matching (including worktrees), titles, Remote Control links, and stale detection; checks the status line, including wrapping another one; runs `start-session.sh` and the CLI against a fake `claude`; and runs the dashboard server to check the token, origin, error handling, and `--access` refusals. `tests/test_access.py` checks the JWT verifier against a throwaway RSA key.
+Pipes sample hook input into each script against throwaway repos and checks: missing, fresh, and stale status files; a custom `_rules.md`; `stop_hook_active`; modified, untracked, deleted, and committed changes; worktrees; non-git directories; and context truncation. It also runs the dashboard generator against a fixture session list and checks parsing, session-to-repo matching (including worktrees), titles, Remote Control links, and stale detection; checks the status line, including wrapping another one; runs `start-session.sh`, `install.sh`, and the CLI against a fake `claude`; and runs the dashboard server to check the token, origin, error handling, and `--access` refusals. `tests/test_access.py` checks the JWT verifier against a throwaway RSA key.
 
 ## Known limitations
 

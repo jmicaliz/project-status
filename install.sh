@@ -19,8 +19,31 @@ command -v git >/dev/null || die "git is required"
 command -v claude >/dev/null || die "the claude CLI is required"
 
 mkdir -p "$STATUS_DIR" "$BACKUP_DIR"
-[ -e "$STATUS_DIR/_template.md" ] || cp "$REPO_ROOT/template.md" "$STATUS_DIR/_template.md"
-[ -e "$STATUS_DIR/_rules.md" ] || cp "$REPO_ROOT/RULES.md" "$STATUS_DIR/_rules.md"
+
+is_unedited() {
+  local copy=$1 default=$2 hash commit
+  cmp -s "$copy" "$REPO_ROOT/$default" && return 0
+  hash=$(git hash-object --no-filters "$copy")
+  for commit in $(git -C "$REPO_ROOT" log --format=%H -- "$default" 2>/dev/null); do
+    [ "$(git -C "$REPO_ROOT" rev-parse --verify -q "$commit:./$default")" != "$hash" ] || return 0
+  done
+  return 1
+}
+
+# Older installs copied the defaults here, where they hide later updates to the repo's versions.
+drop_unedited() {
+  local copy="$STATUS_DIR/$1" default=$2
+  [ -f "$copy" ] || return 0
+  if [ ! -L "$copy" ] && is_unedited "$copy" "$default"; then
+    rm -f "$copy"
+    printf 'install.sh: removed the unedited %s, so %s applies\n' "$copy" "$REPO_ROOT/$default"
+  else
+    printf 'install.sh: kept your %s, which overrides %s\n' "$copy" "$REPO_ROOT/$default"
+  fi
+}
+
+drop_unedited _template.md template.md
+drop_unedited _rules.md RULES.md
 
 [ -s "$SETTINGS" ] || printf '{}\n' >"$SETTINGS"
 jq empty "$SETTINGS" 2>/dev/null || die "$SETTINGS is not valid JSON; fix it and re-run"

@@ -15,7 +15,7 @@ Claude Code plugin that keeps `~/.project-status/<repo>.md` for every git repo, 
 - Assume no particular user, host, repo layout, or login. Remote Control is optional: API-key and gateway logins can't use it, so sessions must work with plain `claude --bg` and `claude attach`.
 - Hooks exit 0 silently outside git repos and never modify an existing `<repo>.md`. `session-start.sh` truncates `additionalContext` at 9,500 chars (cap is 10,000).
 - Stop uses `hookSpecificOutput.additionalContext`, not `decision: "block"`, which shows as a hook error.
-- `install.sh` stays idempotent, backs up and merges `~/.claude/settings.json` (arrays unioned), and must work before or after a dotfiles merge. What it adds gets a `.added-<key>` marker so `uninstall.sh` removes only that. `_template.md` and `_rules.md` are copied once, then the user's.
+- `install.sh` stays idempotent, backs up and merges `~/.claude/settings.json` (arrays unioned), and must work before or after a dotfiles merge. What it adds gets a `.added-<key>` marker so `uninstall.sh` removes only that. `_template.md` and `_rules.md` are optional user overrides: install never creates them, and removes only copies identical to a committed default.
 - `--remote-control [name]` takes an optional value: pass a name before a positional prompt.
 - Plugin names starting with `claude-` are reserved.
 - The existing dashboard is the design reference; match its copy and spacing.
