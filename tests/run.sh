@@ -415,5 +415,31 @@ else
   fail "server: curl and python3 are needed for the server tests"
 fi
 
+clone="$WORK/clone"
+install_home="$WORK/install-home"
+installed="$install_home/.project-status"
+mkdir -p "$clone" "$WORK/install-bin" "$installed"
+cp "$ROOT/install.sh" "$ROOT/template.md" "$clone/"
+git -C "$clone" init -q
+for version in old new; do
+  echo "$version rules" >"$clone/RULES.md"
+  git -C "$clone" add -A
+  git -C "$clone" commit -qm "$version"
+done
+printf '#!/bin/sh\necho "[]"\n' >"$WORK/install-bin/claude"
+chmod +x "$WORK/install-bin/claude"
+run_install() { HOME="$install_home" PATH="$WORK/install-bin:$PATH" "$clone/install.sh" 2>&1; }
+
+check "install: a fresh install creates no rules or template copy" 'run_install >/dev/null && [ ! -e "$installed/_rules.md" ] && [ ! -e "$installed/_template.md" ]'
+
+echo "old rules" >"$installed/_rules.md"
+cp "$clone/template.md" "$installed/_template.md"
+check "install: unedited copies of old and current defaults are removed" 'run_install >/dev/null && [ ! -e "$installed/_rules.md" ] && [ ! -e "$installed/_template.md" ]'
+
+printf 'old rules\nmine\n' >"$installed/_rules.md"
+cp "$installed/_rules.md" "$WORK/edited-rules.md"
+out=$(run_install && run_install) || true
+check "install: an edited copy is kept unchanged across runs" 'cmp -s "$installed/_rules.md" "$WORK/edited-rules.md" && [[ "$out" == *"kept your"* ]]'
+
 printf '\n%d failure(s)\n' "$failures"
 [ "$failures" -eq 0 ]
